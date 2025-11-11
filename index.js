@@ -7,11 +7,14 @@ import connection from "./src/config/db";
 import configureViewEngine from "./src/config/viewEngine";
 import initializeWebRoutes from "./src/routes/web";
 import initializeApiRoutes from "./src/routes/api";
+import configCORS from "./src/config/cors";
 
 
 // Create an instance of the Express application
 const app = express();
 const PORT = process.env.PORT || 8081;
+
+configCORS(app);
 
 // Configure view engine
 configureViewEngine(app);
