@@ -1,12 +1,15 @@
 import db from "../models/index.js";
 import bcrypt from "bcryptjs";
+import {Op} from "sequelize";
 
 
 // Hash password helper
 const hashPassword = async (password) => {
     return await bcrypt.hash(password, 10);
 };
-
+const checkPassword = async (password, hashed) => {
+    return await bcrypt.compare(password, hashed);
+}
 // CreateNewUser service: validate inputs, hash password, insert into DB and return a result object.
 
 const registerNewUser = async (rawData) => {
@@ -65,6 +68,59 @@ const registerNewUser = async (rawData) => {
     }
 }
 
+
+const loginUser = async (rawData) => {
+    // Validate inputs
+
+    try {
+        let user = await db.User.findOne({
+            where: {
+                [Op.or]: [
+                    {email: rawData.valueLogin},
+                    {phone: rawData.valueLogin},
+                    {username: rawData.valueLogin}
+                ]
+            }
+        });
+        if (!user) {
+            console.log("Not found user with: ", rawData);
+            return {
+                EM: "Your input email/phone or password is incorrect",
+                EC: 1
+            }
+        }
+        // Compare password
+        let check = await checkPassword(rawData.password, user.password);
+        if (!check) {
+            console.log("Password isn't correct: ", rawData.password);
+            return {
+                EM: "Your input email/phone or password is incorrect",
+                EC: 1
+            }
+        }
+        // Return result
+        console.log("User login successfully: ", user);
+        return {
+
+            EM: "Login successfully",
+            EC: 0,
+            DT: {
+                id: user.id,
+                username: user.username,
+                email: user.email,
+                phone: user.phone
+            }
+        }
+
+    } catch (error) {
+        console.log(error);
+        return {
+            EM: "Error from service when logging in",
+            EC: -2
+        }
+    }
+}
 module.exports = {
-    registerNewUser
+    registerNewUser,
+    loginUser
 }
